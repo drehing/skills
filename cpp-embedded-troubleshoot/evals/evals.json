@@ -1,0 +1,23 @@
+{
+  "skill_name": "cpp-embedded-troubleshoot",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "我们嵌入式 Linux 程序（ARM Cortex-A72, Yocto 构建）跑几个小时后必现 segfault。dmesg 显示：'segfault at 7f8b1234 ip 00456789 sp 00abcdef error 4 in app[400000+20000]'。core dump 的 bt 显示在 MessageHandler::process() 里处理网络消息回调时崩溃，上一层是 EventDispatcher::dispatch()。这个 MessageHandler 对象是在收到特定类型消息时创建的，处理完应该被销毁。代码用了裸指针传递，我怀疑是 use-after-free 但不敢确定。帮我分析一下这个 crash 的根因和修复方案。",
+      "expected_output": "分析 crash 类型为 use-after-free，给出 GDB 验证步骤、代码审查要点和修复建议（改用 shared_ptr 或确保生命周期）",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "我们有个数据采集程序跑在 ARM Linux 上（4核, Preempt-RT 内核），跑半小时到一小时后随机卡死，没有任何日志输出，CPU 几乎为 0。ps -eLf 看到 4 个线程都在 S 状态。用 GDB attach 上去后 thread apply all bt 看到：Thread1 在 consumer_work() 里 lock(mutex_a) 后等 mutex_b，Thread2 在 producer_work() 里 lock(mutex_b) 后等 mutex_a。两个 mutex 都是 pthread_mutex_t，没有用 RAII 封装，有些路径下可能忘记 unlock。帮我排查一下这个死锁并给修复方案。",
+      "expected_output": "确认 ABBA 死锁类型，给出锁顺序分析、源码审查方法，建议统一锁顺序并使用 lock_guard 封装",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "我们一个视频处理程序在嵌入式设备上跑几个小时就被 kernel OOM kill 了。free -m 看到可用内存在持续减少，cat /proc/$PID/status 看到 VmRSS 从启动时的 50MB 涨到挂掉前的 300MB+。代码里用了很多 shared_ptr 传递视频帧 buffer，还有一些 map 容器存中间结果。我怀疑是某个地方的 shared_ptr 循环引用导致内存泄漏，但代码量大不太好直接看出来。帮我定位泄漏点。",
+      "expected_output": "建议先用 /proc/PID/smaps 看增长区域，用 AddressSanitizer 检测泄漏，再代码审查 shared_ptr 循环引用和 map 的清理逻辑",
+      "files": []
+    }
+  ]
+}
